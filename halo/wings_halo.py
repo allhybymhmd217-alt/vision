@@ -362,6 +362,9 @@ def main():
     ap.add_argument("--scale", type=float, default=SCALE)
     ap.add_argument("--rotate", type=float, default=ROTATE)
     ap.add_argument("--no-mirror", dest="mirror", action="store_false")
+    ap.add_argument("--keep-colours", action="store_true",
+                    help="keep the picture's colours; the halo takes the colour of the picture's light")
+    ap.add_argument("--tint", default=None, help="with --keep-colours: the halo's colour as R,G,B instead")
     ap.add_argument("--debug", default=None, help="save the halo layers to this folder")
     args = ap.parse_args()
 
@@ -376,7 +379,7 @@ def main():
     lut = gradient_map(R, away)
 
     luma = P @ LW
-    plain = apply_map(lut, luma)
+    plain = P if args.keep_colours else apply_map(lut, luma)
     geo = (eh.RING[:2], (args.cx, args.cy), args.scale, args.rotate, args.mirror)
     D_t = place(shadow, 1.0, luma.shape, *geo)
     if args.rotate == 0.0:                                           # the halo exactly as it is
@@ -391,7 +394,18 @@ def main():
         L_t = L_t + amt * (L_t - eh.gauss(L_t, 1.0))
     L_t = np.clip(L_t, 0.0, 1.0)
     D_t = np.clip(D_t, 0.0, 1.0)
-    out = eh.screen(apply_map(lut, luma * D_t), L_t)
+    if args.keep_colours:
+        # the picture's light: the mean colour of its mid-lights, at full strength; the
+        # halo's glow takes it and its brightest lines go to white
+        tint = (np.array([float(v) for v in args.tint.split(",")]) / 255.0 if args.tint
+                else P[(luma > 0.55) & (luma < 0.85)].mean(0))
+        tint /= tint.max()
+        Ll = (L_t @ LW)[..., None]
+        L_t = Ll * (tint + (1.0 - tint) * Ll ** 3)
+        out = eh.screen(P, L_t)                                      # no dark pool inside the ring
+        print(f"halo colour {np.round(tint * 255).astype(int)}")
+    else:
+        out = eh.screen(apply_map(lut, luma * D_t), L_t)
 
     # pixels the halo does not reach keep the plain recolour exactly
     untouched = (L_t.max(-1) < 0.5 / 255) & (np.abs(D_t - 1.0) < 1e-4)

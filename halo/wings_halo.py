@@ -323,6 +323,25 @@ def halo_light(R, S):
     return light, ring, parts, shadow, hl, dict(colour_map=cm, flare=fit)
 
 
+GRAIN_SIZE = 2.0     # px: the picture's grain is a coarse mottle (neighbours correlate 0.9 at 1 px)
+MAX_GAIN = 3.0       # how far a softened small part may be brightened back
+
+
+def picture_quality(L):
+    """How soft the picture is and how grainy: the blur of its sharpest edges (a blurred step of
+    contrast C peaks in gradient at C / (sigma sqrt(2 pi)); the 10th percentile of strong edges,
+    less the halo's own 0.7 px) and the mottle left on its flat light areas."""
+    gy, gx = np.gradient(L)
+    g = np.hypot(gx, gy)
+    C = ndimage.maximum_filter(L, 25) - ndimage.minimum_filter(L, 25)
+    peak = (g == ndimage.maximum_filter(g, 9)) & (C > 0.5)
+    sigma = np.percentile(C[peak] / (g[peak] * math.sqrt(2.0 * math.pi)), 10)
+    r = L - ndimage.gaussian_filter(L, 4.0)
+    local = np.sqrt(np.maximum(ndimage.uniform_filter(r * r, 15), 0.0))
+    flat = (C < 0.25) & (L > 0.55)                                   # light areas, like the halo
+    return math.sqrt(max(sigma ** 2 - 0.7 ** 2, 0.0)), float(np.median(local[flat]))
+
+
 def forward(q, src_pt, dst_pt, scale, rotate, mirror):
     """Where edit point q lands on the picture."""
     u, v = (q[0] - src_pt[0]) * (-1.0 if mirror else 1.0), q[1] - src_pt[1]
@@ -365,6 +384,8 @@ def main():
     ap.add_argument("--keep-colours", action="store_true",
                     help="keep the picture's colours; the halo takes the colour of the picture's light")
     ap.add_argument("--tint", default=None, help="with --keep-colours: the halo's colour as R,G,B instead")
+    ap.add_argument("--match-quality", action="store_true",
+                    help="with --keep-colours: soften the halo and give it grain like the picture's own")
     ap.add_argument("--debug", default=None, help="save the halo layers to this folder")
     args = ap.parse_args()
 
@@ -402,7 +423,23 @@ def main():
         tint /= tint.max()
         Ll = (L_t @ LW)[..., None]
         L_t = Ll * (tint + (1.0 - tint) * Ll ** 3)
+        grain = None
+        if args.match_quality:
+            soft, amount = picture_quality(luma)
+            # softened like the picture, each part (ring lines, stars, the thin flare) keeping
+            # its own peak brightness, so the small ones stay visible as soft glows
+            B = ndimage.gaussian_filter(L_t, (soft, soft, 0))
+            win = int(6 * soft) | 1
+            gain = ndimage.maximum_filter(L_t.max(-1), win) / (ndimage.maximum_filter(B.max(-1), win) + 1e-4)
+            gain = ndimage.gaussian_filter(np.clip(gain, 1.0, MAX_GAIN), 2.0 * soft)
+            L_t = np.clip(B * gain[..., None], 0.0, 1.0)
+            rng = np.random.default_rng(7)
+            grain = ndimage.gaussian_filter(rng.standard_normal(luma.shape), GRAIN_SIZE)
+            grain *= amount / grain.std()
+            print(f"halo softened by {soft:.1f} px, grain {amount * 255:.1f}/255")
         out = eh.screen(P, L_t)                                      # no dark pool inside the ring
+        if grain is not None:                                        # the grain rides on the halo's light
+            out = np.clip(out + grain[..., None] * np.clip(4.0 * (L_t @ LW), 0.0, 1.0)[..., None], 0.0, 1.0)
         print(f"halo colour {np.round(tint * 255).astype(int)}")
     else:
         out = eh.screen(apply_map(lut, luma * D_t), L_t)

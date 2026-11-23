@@ -25,8 +25,8 @@ save_jpg anime_art.png anime_art.jpg
 python3 wings_halo.py spear.jpg edit.jpg source.jpg spear_final.png --cx 468 --cy 138 --scale 0.78 --rotate -8  # 1099x1099
 
 # red and chains: the pictures keep their own colours; the same halo in a colour taken from them
-python3 wings_halo.py red.png edit.jpg source.jpg red_final.png --cx 590 --cy 135 --scale 0.95 --rotate -3 --keep-colours --tint 255,120,140  # rose, like the red
-python3 wings_halo.py chains.jpg edit.jpg source.jpg chains_final.png --cx 360 --cy 150 --scale 0.85 --rotate -12 --no-mirror --keep-colours --tint 255,110,200  # pink, like the hair
+python3 wings_halo.py red.png edit.jpg source.jpg red_final.png --cx 740 --cy 90 --scale 0.9 --rotate -8.1 --keep-colours --tint 255,120,140  # rose; centred on the hair dome, 10 deg
+python3 wings_halo.py chains.jpg edit.jpg source.jpg chains_final.png --cx 248 --cy 148 --scale 0.78 --rotate -16.9 --no-mirror --keep-colours --tint 255,110,200  # pink; on the head axis, -35 deg
 
 # v2: zoom out of source.jpg with the thin clean ring
 python3 zoom_out.py source.jpg build/extended.png                                   # 1440x1456

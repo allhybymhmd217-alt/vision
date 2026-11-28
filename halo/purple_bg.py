@@ -10,9 +10,11 @@
 2. The cut is snapped back to full size with a guided filter (the picture as
    guide), which gives the hair tips and the outline their soft edge.
 3. The wall keeps its own brightness (window light and shadows) and only its
-   colour changes, to PURPLE; the figure is untouched.
+   colour changes, to PURPLE (or --colour R,G,B; --brightness scales the wall's
+   light, --strength how much of the colour); the figure is untouched.
 
     python3 purple_bg.py ears.jpg ears_purple.png
+    python3 purple_bg.py ears.jpg ears_blue.png --colour 30,70,255 --brightness 0.6 --strength 0.9
 """
 
 import heapq
@@ -70,6 +72,10 @@ def guided(I, p, r, eps):
 
 def main():
     src, out = sys.argv[1:3]
+    opt = dict(zip(sys.argv[3::2], sys.argv[4::2]))
+    colour = np.array([float(v) for v in opt["--colour"].split(",")]) / 255.0 if "--colour" in opt else PURPLE
+    bright = float(opt.get("--brightness", 1.0))
+    strength = float(opt.get("--strength", STRENGTH))
     P = np.asarray(Image.open(src).convert("RGB"), np.float64) / 255.0
     H, W = P.shape[:2]
     L = P @ LW
@@ -96,13 +102,13 @@ def main():
     alpha = guided(L, w, 3, 1e-4)
     alpha = np.clip((alpha - 0.05) / 0.9, 0.0, 1.0)
 
-    # 3) the wall in purple, at its own brightness
-    tone = PURPLE / (PURPLE @ LW)
-    purple = L[..., None] * tone
-    purple = L[..., None] + STRENGTH * (purple - L[..., None])
-    over = np.clip(purple, 0.0, 1.0)
-    purple = over + ((L - over @ LW) / np.maximum(1.0 - over @ LW, 1e-6))[..., None] * (1.0 - over) * (L > over @ LW)[..., None]
-    res = P * (1.0 - alpha[..., None]) + np.clip(purple, 0.0, 1.0) * alpha[..., None]
+    # 3) the wall in the new colour, at its own brightness (times --brightness)
+    Lw = L * bright
+    tone = colour / (colour @ LW)
+    wall_rgb = Lw[..., None] + strength * (Lw[..., None] * tone - Lw[..., None])
+    over = np.clip(wall_rgb, 0.0, 1.0)                               # what clips goes to the other channels
+    wall_rgb = over + ((Lw - over @ LW) / np.maximum(1.0 - over @ LW, 1e-6))[..., None] * (1.0 - over) * (Lw > over @ LW)[..., None]
+    res = P * (1.0 - alpha[..., None]) + np.clip(wall_rgb, 0.0, 1.0) * alpha[..., None]
     Image.fromarray((np.clip(res, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out)
     print(f"saved {out} ({W}x{H}), wall {alpha.mean():.0%} of the picture")
 

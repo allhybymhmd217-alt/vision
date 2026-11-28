@@ -28,6 +28,9 @@ python3 wings_halo.py spear.jpg edit.jpg source.jpg spear_final.png --cx 468 --c
 python3 wings_halo.py red.png edit.jpg source.jpg red_final.png --cx 735 --cy 84 --scale 1.1 --rotate -12.1 --keep-colours --tint 255,120,140 --match-quality  # rose; centred on the hair dome, 0.93 of its width, 6 deg; as soft and grainy as the picture
 python3 wings_halo.py chains.jpg edit.jpg source.jpg chains_final.png --cx 248 --cy 148 --scale 0.78 --rotate -16.9 --no-mirror --keep-colours --tint 255,110,200  # pink; on the head axis, -35 deg
 
+# ears: only the wall behind her turns purple
+python3 purple_bg.py ears.jpg ears_purple.png                                     # 1254x1254
+
 # v2: zoom out of source.jpg with the thin clean ring
 python3 zoom_out.py source.jpg build/extended.png                                   # 1440x1456
 python3 upscale.py build/extended.png build/extended_2x.png --scale 2 --screen-origin 120 236

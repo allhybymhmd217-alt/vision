@@ -12,6 +12,7 @@
 3. The wall keeps its own brightness (window light and shadows) and only its
    colour changes, to PURPLE (or --colour R,G,B; --brightness scales the wall's
    light, --strength how much of the colour); the figure is untouched.
+   --cut-from FILE takes the figure's outline from another version of the picture.
 
     python3 purple_bg.py ears.jpg ears_purple.png
     python3 purple_bg.py ears.jpg ears_blue.png --colour 30,70,255 --brightness 0.6 --strength 0.9
@@ -81,7 +82,8 @@ def main():
     L = P @ LW
 
     # 1) the cut, at half size
-    h = np.asarray(Image.open(src).convert("RGB").resize((W // 2, H // 2), Image.LANCZOS), np.float64) / 255.0
+    cut = opt.get("--cut-from", src)                                 # the cut can come from the original
+    h = np.asarray(Image.open(cut).convert("RGB").resize((W // 2, H // 2), Image.LANCZOS), np.float64) / 255.0
     hs = ndimage.gaussian_filter(h, (0.7, 0.7, 0))
     grad = np.max([np.hypot(ndimage.sobel(hs[..., c], 0), ndimage.sobel(hs[..., c], 1)) for c in range(3)], 0)
     labels = np.zeros(grad.shape, np.int32)

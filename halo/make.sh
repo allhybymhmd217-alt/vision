@@ -31,6 +31,8 @@ python3 wings_halo.py chains.jpg edit.jpg source.jpg chains_final.png --cx 248 -
 # ears: only the wall behind her turns purple, or dark blue
 python3 purple_bg.py ears.jpg ears_purple.png                                     # 1254x1254
 python3 purple_bg.py ears.jpg ears_blue.png --colour 20,50,200 --brightness 0.45 --strength 0.95   # dark blue
+python3 cover.py ears.jpg ears_covered.png                                         # the red top raised over the chest
+python3 purple_bg.py ears_covered.png ears_red.png --cut-from ears.jpg --colour 110,8,18 --brightness 0.35 --strength 0.95  # and a dark red wall
 
 # v2: zoom out of source.jpg with the thin clean ring
 python3 zoom_out.py source.jpg build/extended.png                                   # 1440x1456
